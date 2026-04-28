@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Business Summary Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    textarea {
+      width: 100%;
+      height: 180px;
+      padding: 12px;
+      font-size: 16px;
+    }
+    button {
+      margin-top: 12px;
+      padding: 10px 16px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .output {
+      margin-top: 24px;
+      padding: 16px;
+      border: 1px solid #ccc;
+      background: #f7f7f7;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>AI Business Summary Demo</h1>
+
+  <p>
+    Paste rough meeting notes below. This demo will create a simple structured summary.
+  </p>
+
+  <textarea id="notes" placeholder="Paste meeting notes here..."></textarea>
+
+  <br>
+
+  <button onclick="summariseNotes()">Summarise</button>
+
+  <div class="output" id="output">
+    Summary will appear here.
+  </div>
+
+  <script>
+    function summariseNotes() {
+      const notes = document.getElementById("notes").value;
+
+      if (!notes.trim()) {
+        document.getElementById("output").innerHTML = "Please paste some notes first.";
+        return;
+      }
+
+      document.getElementById("output").innerHTML = `
+        <h2>Summary</h2>
+        <h3>Key Points</h3>
+        <ul>
+          <li>The notes describe a business discussion or process issue.</li>
+          <li>There are likely decisions, risks, and follow-up actions hidden in the text.</li>
+        </ul>
+
+        <h3>Actions</h3>
+        <ul>
+          <li>Clarify ownership for each follow-up item.</li>
+          <li>Confirm timing and next steps.</li>
+          <li>Identify whether any decision is required from leadership.</li>
+        </ul>
+
+        <h3>Risks</h3>
+        <ul>
+          <li>Actions may be unclear if owners are not assigned.</li>
+          <li>Business value may be lost if decisions are not tracked.</li>
+        </ul>
+      `;
+    }
+  </script>
+
+</body>
+</html>
