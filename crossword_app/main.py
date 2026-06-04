@@ -1,13 +1,15 @@
+import io
 import json
 import os
 from pathlib import Path
 
 import anthropic
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from pypdf import PdfReader
 
 from crossword import build_crossword
 
@@ -115,3 +117,18 @@ async def generate_crossword(req: GenerateRequest):
         )
 
     return result
+
+
+@app.post("/api/upload-pdf")
+async def upload_pdf(file: UploadFile = File(...)):
+    if not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="File must be a PDF")
+    contents = await file.read()
+    try:
+        reader = PdfReader(io.BytesIO(contents))
+        text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Could not read PDF: {str(e)}")
+    if not text.strip():
+        raise HTTPException(status_code=400, detail="Could not extract text from PDF")
+    return {"text": text[:8000]}

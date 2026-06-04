@@ -82,6 +82,30 @@
     color: var(--text-muted);
   }
 
+  #pdf-drop-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px;
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  #pdf-drop-zone:hover, #pdf-drop-zone.drag-over {
+    border-color: var(--accent);
+    color: var(--accent-light);
+    background: rgba(59,130,246,0.08);
+  }
+  #pdf-drop-zone.loaded {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(34,197,94,0.08);
+  }
+
   textarea#policy-input {
     width: 100%;
     height: 220px;
@@ -347,6 +371,13 @@
   <!-- LEFT PANEL -->
   <div class="left-panel">
     <div class="panel-title">Policy Document</div>
+
+    <label id="pdf-drop-zone" for="pdf-upload">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span id="pdf-label">Upload PDF</span>
+      <input type="file" id="pdf-upload" accept=".pdf" style="display:none" onchange="handlePdfUpload(event)" />
+    </label>
+
     <textarea id="policy-input" placeholder="Paste your policy document here...&#10;&#10;E.g. an HR policy, privacy policy, compliance document, code of conduct, etc."></textarea>
 
     <button class="btn btn-primary" id="generate-btn" onclick="generateCrossword()">
@@ -841,6 +872,46 @@ function showStatus(msg, type) {
 function hideStatus() {
   document.getElementById('status-msg').style.display = 'none';
 }
+
+async function handlePdfUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const zone = document.getElementById('pdf-drop-zone');
+  const label = document.getElementById('pdf-label');
+  label.textContent = 'Reading PDF...';
+  zone.classList.remove('loaded');
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    const resp = await fetch('/api/upload-pdf', { method: 'POST', body: formData });
+    const data = await resp.json();
+    if (!resp.ok) { showStatus(data.detail || 'Failed to read PDF.', 'error'); label.textContent = 'Upload PDF'; return; }
+    document.getElementById('policy-input').value = data.text;
+    label.textContent = '✓ ' + file.name;
+    zone.classList.add('loaded');
+    hideStatus();
+  } catch (e) {
+    showStatus('Error reading PDF: ' + e.message, 'error');
+    label.textContent = 'Upload PDF';
+  }
+  event.target.value = '';
+}
+
+// Drag and drop support
+document.addEventListener('DOMContentLoaded', () => {
+  const zone = document.getElementById('pdf-drop-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.pdf')) {
+      const input = document.getElementById('pdf-upload');
+      const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+      handlePdfUpload({ target: input });
+    } else { showStatus('Please drop a PDF file.', 'error'); }
+  });
+});
 
 function escHtml(str) {
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
